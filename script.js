@@ -742,6 +742,8 @@ planForm.addEventListener('input', saveDraft);
 planForm.addEventListener('change', saveDraft);
 draftDiscard.addEventListener('click', () => {
   if (isSaving) return;
+  // 13주차 V2: 실수로 작성 중인 초안을 삭제하지 않도록 확인
+  if (!window.confirm('처음부터 입력하시겠습니까?\n현재 작성 중인 내용은 삭제되며, 이미 저장한 학습 계획은 유지됩니다.')) return;
   resetPlanForm();
   draftStatus.textContent = '처음부터 입력할 수 있어요.';
 });

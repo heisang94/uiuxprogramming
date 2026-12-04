@@ -41,6 +41,10 @@
       <button id="planStart" class="primary-button" type="button" aria-controls="planFlow" aria-expanded="false">학습 계획 만들기</button>
       <div id="planFlow" class="plan-flow" hidden>
         <p id="planProgress" class="plan-progress" aria-live="polite">1 / 3 · 학습자 정보 입력</p>
+        <div class="draft-notice" id="draftNotice">
+          <p id="draftStatus" role="status" aria-live="polite"></p>
+          <button id="draftDiscard" class="secondary-button" type="button" hidden>처음부터 입력하기</button>
+        </div>
         <form id="planForm" novalidate aria-busy="false">
           <div class="plan-step" data-step="1">
             <h3 tabindex="-1">1단계 · 학습자 정보 입력</h3>

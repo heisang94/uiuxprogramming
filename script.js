@@ -193,6 +193,7 @@ function showPlanStep(step) {
   currentPlanStep = step;
   planSteps.forEach(function (item) { item.hidden = Number(item.dataset.step) !== step; });
   planProgress.textContent = step <= 3 ? step + ' / 3 · ' + planStepNames[step - 1] : '학습 계획 완성!';
+  if (step <= 3) saveDraft();
 }
 
 planStart.addEventListener('click', function () {
@@ -255,6 +256,15 @@ document.querySelector('#planNext2').addEventListener('click', function () {
     practiceGoals[0].focus();
     return;
   }
+  updatePlanSummary();
+  showPlanStep(3);
+  document.querySelector('#planBack3').focus();
+});
+document.querySelector('#planBack3').addEventListener('click', function () {
+  showPlanStep(2);
+  planField.focus();
+});
+function updatePlanSummary() {
   planSummary.replaceChildren();
   [['학습자', planName.value.trim()], ['관심 분야', planField.value], ['학습 수준', planLevel.value], ['추가 실습 목표', practiceOption.checked ? (practiceGoals.find(radio => radio.checked)?.value || '미선택') : '없음']].forEach(function (entry) {
     const row = document.createElement('p');
@@ -263,19 +273,15 @@ document.querySelector('#planNext2').addEventListener('click', function () {
     row.append(strong, document.createTextNode(entry[1]));
     planSummary.append(row);
   });
-  showPlanStep(3);
-  document.querySelector('#planBack3').focus();
-});
-document.querySelector('#planBack3').addEventListener('click', function () {
-  showPlanStep(2);
-  planField.focus();
-});
+}
+
 // 저장 버튼 클릭과 Enter 입력을 하나의 submit 흐름으로 처리
 function setSaveState(loading, message) {
   isSaving = loading;
   planForm.setAttribute('aria-busy', String(loading));
   saveButton.disabled = loading;
   backButton.disabled = loading;
+  draftDiscard.disabled = loading;
   saveButton.textContent = loading ? '저장하는 중...' : '학습 계획 저장하기';
   submitStatus.textContent = message;
   submitStatus.classList.toggle('is-error', !loading && message.startsWith('저장하지'));
@@ -313,6 +319,7 @@ planForm.addEventListener('submit', async function (event) {
   setSaveState(true, '학습 계획을 저장하고 있습니다.');
   try {
     await persistPlan(plan);
+    clearDraft();
     renderArchive();
     planCompleteMessage.textContent = plan.name + '님의 ‘' + plan.field + '’ 학습 계획을 브라우저에 저장했습니다. (수준: ' + plan.level + ')';
     setSaveState(false, '학습 계획 저장이 완료되었습니다.');
@@ -325,6 +332,12 @@ planForm.addEventListener('submit', async function (event) {
 });
 
 document.querySelector('#planRestart').addEventListener('click', function () {
+  if (isSaving) return;
+  resetPlanForm();
+});
+
+function resetPlanForm() {
+  clearDraft();
   planForm.reset();
   syncPracticeOptions();
   planName.value = '';
@@ -343,7 +356,7 @@ document.querySelector('#planRestart').addEventListener('click', function () {
   resetRecommendations(true); // 8주차 연결 데이터도 초기화
   showPlanStep(1);
   planName.focus();
-});
+}
 
 // =========================
 // 8주차 신규 기능: 맞춤 학습 항목 추천
@@ -663,3 +676,73 @@ emptyAction.addEventListener('click', (event) => {
   allButton.focus();
 });
 syncEmptyAction();
+
+
+// 13주차: 같은 탭에서 작성 중인 학습 계획 임시 보관 및 복구
+const draftKey = 'cloudstep-plan-draft-v1';
+const draftStatus = document.querySelector('#draftStatus');
+const draftDiscard = document.querySelector('#draftDiscard');
+function getDraftValues() {
+  return { name: planName.value, field: planField.value, level: planLevel.value,
+    practice: practiceOption.checked,
+    practiceGoal: practiceOption.checked ? (practiceGoals.find(r => r.checked)?.value || '') : '',
+    step: currentPlanStep };
+}
+function hasDraftInput(draft) {
+  return Boolean(draft.name || draft.field || draft.level || draft.practice || draft.practiceGoal);
+}
+function clearDraft() {
+  try { sessionStorage.removeItem(draftKey); }
+  catch { draftStatus.textContent = '임시 보관 내용을 지우지 못했어요. 새로고침 전에 저장소 상태를 확인해 주세요.'; return false; }
+  draftStatus.textContent = '';
+  draftDiscard.hidden = true;
+  return true;
+}
+function saveDraft() {
+  if (currentPlanStep > 3 || planFlow.hidden || isSaving) return;
+  const draft = getDraftValues();
+  if (!hasDraftInput(draft)) { clearDraft(); return; }
+  draftDiscard.hidden = false;
+  try {
+    sessionStorage.setItem(draftKey, JSON.stringify(draft));
+    const message = '작성 내용을 임시 보관했어요. 이 탭에서 새로고침해도 이어서 작성할 수 있어요.';
+    if (draftStatus.textContent !== message) draftStatus.textContent = message;
+  } catch { draftStatus.textContent = '작성 내용을 임시 보관하지 못했어요. 새로고침하면 작성 내용이 사라질 수 있어요.'; }
+}
+function readDraft() {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(draftKey));
+    return draft && typeof draft.name === 'string' ? draft : null;
+  } catch { return null; }
+}
+function restoreDraft() {
+  const draft = readDraft();
+  if (!draft || !hasDraftInput(draft)) return;
+  planName.value = draft.name.slice(0, 30);
+  const allowed = (select, value) => [...select.options].some(o => o.value === value) ? value : '';
+  planField.value = allowed(planField, draft.field);
+  planLevel.value = allowed(planLevel, draft.level);
+  practiceOption.checked = draft.practice === true;
+  practiceGoals.forEach(r => { r.checked = practiceOption.checked && r.value === draft.practiceGoal; });
+  syncPracticeOptions();
+  clearNameError();
+  clearPlanSelectError();
+  let step = Number.isInteger(draft.step) && draft.step >= 1 && draft.step <= 3 ? draft.step : 1;
+  if (planName.value.trim().length < 2) step = 1;
+  else if (step === 3 && (!planField.value || !planLevel.value || (practiceOption.checked && !practiceGoals.some(r => r.checked)))) step = 2;
+  planFlow.hidden = false;
+  planStart.hidden = true;
+  planStart.setAttribute('aria-expanded', 'true');
+  if (step === 3) updatePlanSummary();
+  showPlanStep(step);
+  draftStatus.textContent = `작성 내용을 불러왔어요. ${step}단계부터 이어서 작성하세요.`;
+  draftDiscard.hidden = false;
+}
+planForm.addEventListener('input', saveDraft);
+planForm.addEventListener('change', saveDraft);
+draftDiscard.addEventListener('click', () => {
+  if (isSaving) return;
+  resetPlanForm();
+  draftStatus.textContent = '처음부터 입력할 수 있어요.';
+});
+restoreDraft();

@@ -293,3 +293,12 @@ body.dark .accordion-panel { color: #d8d8e2; }
   .accordion-trigger { padding: 14px; }
   .accordion-panel { padding: 0 14px 14px; }
 }
+
+/* 13주차: 작성 상태 안내 및 복구 */
+.draft-notice { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 18px; padding:14px 16px; border:1px solid #cddbf0; border-radius:12px; background:#fff; }
+.draft-notice p { margin:0; min-width:0; overflow-wrap:anywhere; color:#24528f; }
+.draft-notice button { flex-shrink:0; min-height:48px; }
+.draft-notice:has(p:empty):has(button[hidden]) { margin:0; padding:0; border:0; }
+body.dark .draft-notice { background:#2d2e38; border-color:#596174; }
+body.dark .draft-notice p { color:#d8e5ff; }
+@media(max-width:900px) { .draft-notice { flex-wrap:wrap; } .draft-notice button { max-width:100%; } }

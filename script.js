@@ -551,9 +551,9 @@ navLinks.forEach(link => link.addEventListener('click', () => {
 window.addEventListener('hashchange', updateCurrentNav);
 updateCurrentNav();
 
-// =========================
+// ========================
 // 10주차: 저장한 학습 계획과 상태별 필터
-// =========================
+// ========================
 const filterButtons = [...document.querySelectorAll('.filter-button')];
 const planList = document.querySelector('#planList');
 const archiveStatus = document.querySelector('#archiveStatus');

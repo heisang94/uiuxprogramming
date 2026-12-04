@@ -253,9 +253,9 @@ body.dark .input-count, body.dark .field-meta p { color: var(--muted); }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
 
-/* ========================
+/* =========================
    12주차: 공통 UI 토큰 및 재사용 컴포넌트
-   ======================== */
+   ========================= */
 :root {
   --component-radius: 12px;
   --component-gap: 12px;

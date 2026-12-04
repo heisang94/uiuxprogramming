@@ -232,7 +232,7 @@ P01 / V1 / 전체 테스트 응답(과업별 구분 미기록)
 
 ## 14. 제출 정보 및 확인
 - GitHub 저장소: https://github.com/heisang94/uiuxprogramming
-- 배포 웹페이지: https://heisang94.github.io/uiuxprogramming/
+- 배포 웹페이지: https://heisang94.github.io/uiuxprogramming
 - V2 확인 창 및 복구 화면은 배포 환경 캡처로 확인했다.
 - 기존 `assets/images/cloud-study.jpg`는 유지한다(제공받은 파일에는 원본 이미지 없음).
 - LMS에 GitHub 저장소와 배포 주소를 제출한다.
